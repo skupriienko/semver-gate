@@ -1,0 +1,16 @@
+[package]
+name = "semver-gate-rs"
+version = "1.0.0"
+edition = "2021"
+license = "MIT"
+description = "Zero-dependency #![forbid(unsafe_code)] pure safe Rust scanner for Python/C-ABI contract telemetry"
+
+[lib]
+name = "semver_gate_rs"
+crate-type = ["rlib"]
+
+[[bin]]
+name = "semver-gate-rs"
+path = "src/main.rs"
+
+[dependencies]
