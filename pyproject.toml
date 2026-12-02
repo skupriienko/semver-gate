@@ -10,7 +10,7 @@ readme = "README.md"
 authors = [
   { name = "Serhii Kupriienko", email = "61395455+skupriienko@users.noreply.github.com" }
 ]
-license = "MIT"
+license = "Apache-2.0"
 requires-python = ">=3.10"
 keywords = [
   "semver",
@@ -60,13 +60,14 @@ Issues = "https://github.com/skupriienko/semver-gate/issues"
 where = ["src"]
 
 [tool.setuptools.package-data]
-semver_gate = ["py.typed"]
+semver_gate = ["py.typed", "rust_core/py.typed"]
 
 [tool.pytest.ini_options]
 minversion = "8.0"
 pythonpath = ["src"]
 addopts = "-ra -q -W error"
 testpaths = ["tests"]
+markers = ["fuzz_long: long-running atheris fuzzing"]
 
 [tool.ruff]
 line-length = 120
@@ -80,7 +81,13 @@ ignore = ["E501"]
 "tests/**" = ["S101", "S404", "S603"]
 
 [tool.mypy]
-python_version = "3.10"
+python_version = "3.11"
 strict = true
 warn_return_any = true
 warn_unused_configs = true
+
+[tool.mutmut]
+paths_to_mutate = ["src/semver_gate/fsm.py", "src/semver_gate/tdd_witness.py"]
+also_copy = ["pyproject.toml", "README.md", "LICENSE", "NOTICE", "SKILL.md", "docs/", "examples/", "rust/", "src/semver_gate/"]
+pytest_add_cli_args = ["-p", "no:randomly", "-p", "no:cacheprovider"]
+pytest_add_cli_args_test_selection = ["-m", "not fuzz_long"]

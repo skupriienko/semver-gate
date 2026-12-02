@@ -2,13 +2,13 @@
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![Rust: 2021 (Pure Safe)](https://img.shields.io/badge/rust-safe%20%2B%200%20unsafe-orange.svg)](rust/Cargo.toml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 [![Dependencies: Zero](https://img.shields.io/badge/dependencies-0%20(pure%20stdlib)-10b981.svg)](#installation)
 [![MCP: 8 Stdio Tools](https://img.shields.io/badge/MCP-8%20Stdio%20Tools-6366f1.svg)](#mcp-server-setup)
 
 **Catch breaking Python AST shifts, PEP 562 lazy-import gaps, `__slots__` mock breaks, C-ABI drops, and leaked `.whl` files before PyPI publish.**
 
-Minor Python releases often break callers silently through reordered arguments, removed `__getattr__` loaders, missing `py.typed` markers, or leaked `.env` files inside wheels. `semver-gate` combines a zero-dependency Python AST and archive auditor with a `#![forbid(unsafe_code)]` Rust scanner (`semver-gate-rs`). It also includes a 7-Law Release FSM, a Classic TDD witness emitter, and an 8-tool Stdio MCP server.
+`semver-gate` pairs a zero-dependency Python AST and in-memory archive auditor with a `#![forbid(unsafe_code)]` Rust scanner (`semver-gate-rs`), a 7-law Release FSM, a Classic TDD witness emitter, and an 8-tool Stdio MCP server.
 
 ---
 
@@ -132,8 +132,8 @@ cargo test --manifest-path rust/Cargo.toml
 pytest -q -W error
 ```
 
-See [docs/ARCHITECTURE_AND_RATIONALE.md](docs/ARCHITECTURE_AND_RATIONALE.md) for the 5-layer engineering rationale.
+See [docs/ARCHITECTURE_AND_RATIONALE.md](docs/ARCHITECTURE_AND_RATIONALE.md) for the 5-layer engineering rationale and [docs/USAGE_AND_EXAMPLES.md](docs/USAGE_AND_EXAMPLES.md) for usage examples.
 
 ## License
 
-MIT License. See [LICENSE](LICENSE).
+Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 
 from .models import ContractReport
@@ -30,10 +31,11 @@ def generate_tdd_witness(report: ContractReport) -> str:
     ]
     for idx, finding in enumerate(blocking, 1):
         fn_name = f"test_witness_{idx}_{_safe_test_name(finding.code)}_{_safe_test_name(finding.symbol)}"
+        doc = json.dumps(f"{finding.severity}: {finding.message}", ensure_ascii=False)
         lines.extend(
             [
                 f"def {fn_name}() -> None:",
-                f'    """{finding.severity}: {finding.message}"""',
+                f"    {doc}",
                 f"    pytest.fail({finding.message!r})",
                 "",
             ]

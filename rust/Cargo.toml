@@ -2,7 +2,7 @@
 name = "semver-gate-rs"
 version = "1.0.0"
 edition = "2021"
-license = "MIT"
+license = "Apache-2.0"
 description = "Zero-dependency #![forbid(unsafe_code)] pure safe Rust scanner for Python/C-ABI contract telemetry"
 
 [lib]
