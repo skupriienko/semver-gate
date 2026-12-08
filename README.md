@@ -1,5 +1,6 @@
 # semver-gate
 
+[![Version: 1.0.1](https://img.shields.io/badge/version-1.0.1-blue.svg)](CHANGELOG.md)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![Rust: 2021 (Pure Safe)](https://img.shields.io/badge/rust-safe%20%2B%200%20unsafe-orange.svg)](rust/Cargo.toml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
@@ -118,6 +119,17 @@ Tools: `semver_diff`, `semver_wheel`, `semver_abi`, `semver_witness`, `semver_fs
 
 ---
 
+## Technical Architecture & Specialist Reference
+
+- **AST & Runtime Parity (`src/semver_gate/ast_diff.py`):** `parse_module_surface()` and `audit_source_pair()` compare `FuncSig`, `ClassSig`, and `ModuleSurface` across base and target trees to catch removed symbols, parameter shifts, sync/async flips, PEP 562 `__getattr__` removals, `__slots__` without `__dict__`, `mock.patch` target breaks, and narrowed exception MROs.
+- **In-Memory Archive & ABI Auditor (`src/semver_gate/wheel_abi.py`):** `audit_wheel_or_sdist()` inspects `.whl` and `.tar.gz` archives strictly in memory (`zipfile`/`tarfile`) for zip-slip `../` (`SG_ZIP_SLIP`, CWE-22), leaked secrets/backups (`SG_SECRET_FILE_LEAK`, CWE-200), missing `py.typed` (`SG_PEP561_MISSING`), `pyproject.toml` floor bumps, and Rust `pub extern "C" fn` / `#[no_mangle]` symbol removals.
+- **Release FSM & TDD Witness (`fsm.py`, `tdd_witness.py`):** `evaluate_release_fsm()` enforces `RELEASE_FSM_LAWS` (`LAW_01..LAW_07`) with SHA-256 receipt knots; `generate_tdd_witness()` emits failing `pytest` witnesses for breaking findings.
+- **Pure Safe Rust Scanner (`rust/src/lib.rs`, `semver-gate-rs`):** `#![forbid(unsafe_code)]`, zero external crates. Exposes `scan_source()` and `to_json()`, invoked via `rust_bridge.py` (`shell=False`, `timeout=5.0`) with a 1:1 pure-Python fallback.
+- **Stdio MCP Server (`mcp_server.py`):** JSON-RPC 2.0 server (`serve_stdio()`, `handle_jsonrpc_request()`, `run_release_chain()`) with 8 tools bounded to `<= 8,000` chars.
+- See [docs/spec.md](docs/spec.md), [docs/ARCHITECTURE_AND_RATIONALE.md](docs/ARCHITECTURE_AND_RATIONALE.md), and [docs/USAGE_AND_EXAMPLES.md](docs/USAGE_AND_EXAMPLES.md).
+
+---
+
 ## When NOT to Use
 
 - Do not use `semver-gate` to run full downstream integration test suites; run `pytest` in a clean environment for behavioral runtime coverage.
@@ -133,6 +145,10 @@ pytest -q -W error
 ```
 
 See [docs/ARCHITECTURE_AND_RATIONALE.md](docs/ARCHITECTURE_AND_RATIONALE.md) for the 5-layer engineering rationale and [docs/USAGE_AND_EXAMPLES.md](docs/USAGE_AND_EXAMPLES.md) for usage examples.
+
+## Maintainer
+
+Serhii Kupriienko (@skupriienko) — https://github.com/skupriienko · https://skupriienko.github.io/
 
 ## License
 

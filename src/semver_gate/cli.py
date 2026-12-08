@@ -15,7 +15,7 @@ from .rust_bridge import analyze_source_fast
 from .tdd_witness import generate_tdd_witness
 from .wheel_abi import audit_wheel_or_sdist
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 
 
 def _load_dir_sources(directory: Path) -> dict[str, str]:

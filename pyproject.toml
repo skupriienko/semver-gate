@@ -4,10 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "semver-gate"
-version = "1.0.0"
-description = "Zero-dependency Python + Pure Safe Rust AST API Contract, PEP 562/561/770 Wheel Security, C ABI & Classic TDD Witness Gate"
+version = "1.0.1"
+description = "Catch breaking Python AST shifts, PEP 562 lazy-import gaps, __slots__ mock breaks, C-ABI drops, and leaked wheel secrets before PyPI publish via a zero-dependency AST/archive auditor, pure safe Rust scanner, 7-law Release FSM, and Classic TDD witness emitter."
 readme = "README.md"
 authors = [
+  { name = "Serhii Kupriienko", email = "61395455+skupriienko@users.noreply.github.com" }
+]
+maintainers = [
   { name = "Serhii Kupriienko", email = "61395455+skupriienko@users.noreply.github.com" }
 ]
 license = "Apache-2.0"
