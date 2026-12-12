@@ -10,7 +10,7 @@ from .rust_bridge import analyze_source_fast, analyze_source_python, analyze_sou
 from .tdd_witness import generate_tdd_witness
 from .wheel_abi import audit_wheel_or_sdist
 
-__version__ = "1.0.1"
+__version__ = "1.0.2"
 
 __all__ = [
     "RELEASE_FSM_LAWS",

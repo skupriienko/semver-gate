@@ -9,3 +9,10 @@ build/
 rust/target/
 .venv/
 venv/
+
+*$py.class
+.mutmut-cache
+mutants/
+target/
+.coverage
+htmlcov/

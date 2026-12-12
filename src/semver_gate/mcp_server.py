@@ -64,7 +64,7 @@ def handle_jsonrpc_request(req: dict[str, Any]) -> dict[str, Any]:
             "id": req_id,
             "result": {
                 "protocolVersion": "2024-11-05",
-                "serverInfo": {"name": "semver-gate", "version": "1.0.1"},
+                "serverInfo": {"name": "semver-gate", "version": "1.0.2"},
                 "capabilities": {"tools": {}},
             },
         }
