@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "semver-gate"
-version = "1.0.2"
+version = "1.0.3"
 description = "Catch breaking Python AST shifts, PEP 562 lazy-import gaps, __slots__ mock breaks, C-ABI drops, and leaked wheel secrets before PyPI publish via a zero-dependency AST/archive auditor, pure safe Rust scanner, 7-law Release FSM, and Classic TDD witness emitter."
 readme = "README.md"
 authors = [
@@ -48,7 +48,8 @@ dependencies = []
 dev = [
   "pytest>=8.0.0",
   "ruff>=0.11.0",
-  "mypy>=1.14.0"
+  "mypy>=1.14.0",
+    "hypothesis>=6.100.0",
 ]
 
 [project.scripts]

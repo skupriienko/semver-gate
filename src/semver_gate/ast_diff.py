@@ -233,16 +233,8 @@ def audit_source_pair(
     consumer_files: dict[str, str] | None = None,
 ) -> ContractReport:
     """Compare baseline and target Python source maps across AST, PEP 562, __slots__, MRO, and mocks."""
-    base_mods = {
-        _path_to_module(p): parse_module_surface(p, s)
-        for p, s in base_files.items()
-        if p.endswith(".py")
-    }
-    target_mods = {
-        _path_to_module(p): parse_module_surface(p, s)
-        for p, s in target_files.items()
-        if p.endswith(".py")
-    }
+    base_mods = {_path_to_module(p): parse_module_surface(p, s) for p, s in base_files.items() if p.endswith(".py")}
+    target_mods = {_path_to_module(p): parse_module_surface(p, s) for p, s in target_files.items() if p.endswith(".py")}
 
     findings: list[ContractFinding] = []
 

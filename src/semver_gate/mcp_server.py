@@ -112,7 +112,9 @@ def handle_jsonrpc_request(req: dict[str, Any]) -> dict[str, Any]:
         elif name == "semver_laws":
             res = {"laws": list(RELEASE_FSM_LAWS)}
         elif name == "semver_benchmark":
-            rep = audit_source_pair({"a.py": "def f(x: int) -> int: return x"}, {"a.py": "def f(x: int) -> int: return x"})
+            rep = audit_source_pair(
+                {"a.py": "def f(x: int) -> int: return x"}, {"a.py": "def f(x: int) -> int: return x"}
+            )
             res = {"status": "PASS", "passed": rep.passed}
         else:
             return {"jsonrpc": "2.0", "id": req_id, "error": {"code": -32601, "message": f"Unknown tool: {name}"}}

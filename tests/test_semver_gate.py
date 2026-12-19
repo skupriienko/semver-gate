@@ -62,10 +62,7 @@ def test_ast_diff_detects_breaking_behavioral_slots_pep562_mock_and_safe() -> No
         ),
     }
     target_files = {
-        "mypkg/__init__.py": (
-            "from .core import Client, CustomError\n"
-            "__all__ = ['Client', 'CustomError']\n"
-        ),
+        "mypkg/__init__.py": ("from .core import Client, CustomError\n__all__ = ['Client', 'CustomError']\n"),
         "mypkg/core.py": (
             "class CustomError(RuntimeError): pass\n"
             "class Client:\n"
@@ -77,11 +74,7 @@ def test_ast_diff_detects_breaking_behavioral_slots_pep562_mock_and_safe() -> No
         ),
     }
     consumer_files = {
-        "tests/test_app.py": (
-            "from unittest.mock import patch\n"
-            "with patch('mypkg.core.Client') as m:\n"
-            "    pass\n"
-        )
+        "tests/test_app.py": ("from unittest.mock import patch\nwith patch('mypkg.core.Client') as m:\n    pass\n")
     }
 
     report = audit_source_pair(base_files, target_files, consumer_files=consumer_files)
@@ -184,11 +177,7 @@ def test_tdd_witness_fsm_rust_parity_and_chain() -> None:
     assert chain["fsm"]["valid"] is False
     assert len(chain["witness_code"]) > 20
 
-    sample_src = (
-        "#[no_mangle]\n"
-        'pub extern "C" fn gate_eval() -> i32 { 1 }\n'
-        "def helper():\n    pass\n"
-    )
+    sample_src = '#[no_mangle]\npub extern "C" fn gate_eval() -> i32 { 1 }\ndef helper():\n    pass\n'
     py_metrics = analyze_source_python(sample_src)
     rs_metrics = analyze_source_rust(sample_src)
     assert py_metrics["extern_c_fns"] == 1

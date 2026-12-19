@@ -85,7 +85,7 @@ def _audit_rust_abi_delta(base_rs: str, target_rs: str, findings: list[ContractF
                 surface="c_abi",
                 symbol=removed,
                 message=f"Exported C-ABI symbol '{removed}' was removed from Rust library.",
-                remediation=f"Restore #[no_mangle] pub extern \"C\" fn {removed} or bump major ABI version.",
+                remediation=f'Restore #[no_mangle] pub extern "C" fn {removed} or bump major ABI version.',
             )
         )
 

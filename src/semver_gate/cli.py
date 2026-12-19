@@ -28,7 +28,9 @@ def _load_dir_sources(directory: Path) -> dict[str, str]:
 def _run_benchmark() -> int:
     t0 = time.perf_counter()
     base = {f"pkg/m_{i}.py": "def fn(a: int, b: int = 1) -> int:\n    return a + b\n" for i in range(50)}
-    target = {f"pkg/m_{i}.py": "def fn(a: int, b: int = 1, *, c: bool = False) -> int:\n    return a + b\n" for i in range(50)}
+    target = {
+        f"pkg/m_{i}.py": "def fn(a: int, b: int = 1, *, c: bool = False) -> int:\n    return a + b\n" for i in range(50)
+    }
     res = run_release_chain(base, target, version_bump="minor")
     elapsed_ms = (time.perf_counter() - t0) * 1000.0
     print(f"semver-gate benchmark: PASS | modules=50 | passed={res['passed']} | elapsed_ms={elapsed_ms:.2f}")

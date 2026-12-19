@@ -17,7 +17,9 @@ def test_end_to_end_chain_and_cli_diff(tmp_path: Path) -> None:
     base_dir.mkdir()
     target_dir.mkdir()
 
-    (base_dir / "api.py").write_text("def connect(host: str, port: int = 443) -> str:\n    return host\n", encoding="utf-8")
+    (base_dir / "api.py").write_text(
+        "def connect(host: str, port: int = 443) -> str:\n    return host\n", encoding="utf-8"
+    )
     (target_dir / "api.py").write_text(
         "def connect(host: str, port: int = 443, *, tls: bool = True) -> str:\n    return host\n",
         encoding="utf-8",
@@ -42,6 +44,8 @@ def test_end_to_end_chain_and_cli_diff(tmp_path: Path) -> None:
     assert chain["passed"] is False
     assert chain["fsm"]["verdict"] == "BLOCK"
 
-    laws_resp = handle_jsonrpc_request({"jsonrpc": "2.0", "id": 10, "method": "tools/call", "params": {"name": "semver_laws", "arguments": {}}})
+    laws_resp = handle_jsonrpc_request(
+        {"jsonrpc": "2.0", "id": 10, "method": "tools/call", "params": {"name": "semver_laws", "arguments": {}}}
+    )
     laws_data = json.loads(laws_resp["result"]["content"][0]["text"])
     assert len(laws_data["laws"]) == 7
