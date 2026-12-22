@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.0.4] - 2026-12-22
+
+- Sync rust/Cargo.toml to 1.0.4 and align CLI/MCP version parity.
+
+## [1.0.3] - 2026-12-19
+
+### Changed
+- Fixed CI matrix expressions, `atheris` fuzz import handling, and Rust release build workflow, and standardized pre-commit v4 hygiene gates.
+
 ## [1.0.2] - 2026-12-12
 
 ### Changed
