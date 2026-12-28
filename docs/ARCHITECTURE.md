@@ -1,98 +1,114 @@
-# semver-gate — Architecture
+# Architecture: `semver-gate` (v1.0.4)
 
-`semver-gate` audits Python AST shifts, PEP 562 lazy-import gaps, `__slots__` mock breaks, exception MRO narrowings, in-memory wheel/sdist security, PEP 561 markers, and Rust C-ABI exports before PyPI publication.
+`semver-gate` catches breaking Python AST shifts, **PEP 562** lazy-import gaps, `__slots__` mock breaks, C-ABI drops, and leaked wheel secrets **before PyPI publish** via a zero-dependency AST/archive auditor, Pure Safe Rust (`#![forbid(unsafe_code)]`) scanner, **7-law Release FSM**, and **Classic TDD witness emitter**.
 
-## System Topology
-
-```text
-Base vs Target (Python / Rust / .whl / .tar.gz)
-  -> AST & Runtime Parity Auditor (src/semver_gate/ast_diff.py)
-  -> In-Memory Archive & ABI Auditor (src/semver_gate/wheel_abi.py)
-  -> Pure-Safe Rust Scanner (semver-gate-rs, #![forbid(unsafe_code)], shell=False, timeout=5.0)
-  -> 7-Law Release FSM (LAW_01..LAW_07) + SHA-256 Receipt Knot
-  -> Classic TDD Pytest Witness Emitter + 8-Tool Stdio MCP Server (<= 8,000 chars)
-```
-
-## Key Design Decisions
-
-1. **Zero-Dependency Core + Pure-Safe Rust:** Python stdlib handles AST and in-memory `zipfile`/`tarfile` auditing; `semver-gate-rs` accelerates scanning with `#![forbid(unsafe_code)]` and a 1:1 pure-Python fallback.
-2. **In-Memory Archive Inspection:** Prevents zip-slip (`CWE-22`) extraction risks while scanning `.whl`/`.tar.gz` archives for leaked `.env`/`.bak`/key files (`CWE-200`).
-3. **Bounded Stdio MCP Server:** Exposes 8 JSON-RPC 2.0 tools capped at `<= 8,000` characters to fit agent hook budgets.
-
-## Failure Modes & Mitigations (FMEA)
-
-| Failure Mode | Impact | Mitigation |
-| :--- | :--- | :--- |
-| Breaking signature shipped in minor bump | Downstream `TypeError` | `SG_PARAM_REMOVED` / `LAW_01..LAW_07` FSM block |
-| Zip-slip `../` in wheel/sdist | Arbitrary file write (`CWE-22`) | Strict in-memory `zipfile`/`tarfile` audit (`SG_ZIP_SLIP`) |
-| Secret/backup file leaked in wheel | Credential exposure (`CWE-200`) | `SG_SECRET_FILE_LEAK` check prior to publish |
-| Rust binary missing or slow | Hanging CI step | `shell=False`, `timeout=5.0`, pure-Python fallback |
-
-See also: [spec.md](spec.md), [ARCHITECTURE_AND_RATIONALE.md](ARCHITECTURE_AND_RATIONALE.md), and [COMPETITIVE_RESEARCH.md](COMPETITIVE_RESEARCH.md).
-
-# Architecture: semver-gate
-
-This document defines the dual-plane architecture, data flow, parity contract, operational invariants, and AIAG-VDA Failure Mode and Effects Analysis (FMEA) for `semver-gate`.
-
-## 1. System Overview
-
-`semver-gate` separates deterministic control-plane orchestration (zero-runtime-dependency Python `>=3.10`) from optional hot-path data-plane execution (Pure Safe Rust `#![forbid(unsafe_code)]` with exact pure-Python fallback).
-
-## 2. End-to-End Pipeline
+## System Pipeline (ASCII Architecture)
 
 ```text
-  Caller (CLI / Python API / Stdio MCP)
-                 |
-                 v
-  [Stage 1] Input Validation & Canonical Normalization
-                 |     - Strict type/schema validation
-                 |     - Control-byte & path-traversal guards
-                 v
-  [Stage 2] Deterministic Core Engine
-                 |---> Optional Pure Safe Rust Worker (#![forbid(unsafe_code)])
-                 |---> Pure-Python Reference Fallback (1:1 parity)
-                 v
-  [Stage 3] Structured Output & Verification Receipt
-                 |     - Deterministic JSON ordering
-                 |     - Reproducible exit codes (0 pass / non-zero fail)
-                 v
-  Downstream CI/CD Gate, Agent Harness, or Operator
++-----------------------------------------------------------------------+
+|  Entrypoints: CLI (`semver-gate`) | Python API | Stdio MCP Server     |
++-----------------------------------------------------------------------+
+                                   |
+                                   v
++-----------------------------------------------------------------------+
+|  Plane 1: AST Contract & PEP Compliance Auditor                       |
+|  - Compares old/new Python AST signatures (classes, args, returns)    |
+|  - Audits PEP 561 (`py.typed`), PEP 562 (`__getattr__`), PEP 770 SBOM |
+|  - Detects `__slots__` mock breaks and C-ABI symbol drops             |
++-----------------------------------------------------------------------+
+                                   |
+                                   v
++-----------------------------------------------------------------------+
+|  Plane 2: Wheel Archive & Pure Safe Rust Secret Scanner               |
+|  - Inspects `.whl` zip entries without executing package code         |
+|  - Pure Safe Rust scanner with pure-Python fallback parity            |
+|  - Flags leaked secrets, unexpected binaries, and missing metadata    |
++-----------------------------------------------------------------------+
+                                   |
+                                   v
++-----------------------------------------------------------------------+
+|  Plane 3: 7-Law Release FSM (`fsm.py`) & TDD Witness (`tdd_witness`)  |
+|  - Enforces deterministic release progression before PyPI publish     |
+|  - Emits Classic TDD witness artifacts for regression proof           |
++-----------------------------------------------------------------------+
 ```
 
-## 3. Dual-Plane Parity Contract
+## Module Layout & Real Symbols
 
-1. **Zero mandatory runtime dependencies:** `pyproject.toml` keeps `dependencies = []` on the Python control plane.
-2. **Bit-for-bit fallback parity:** Whenever a Rust worker binary is absent or disabled, the pure-Python fallback returns semantically identical results for shared golden fixtures.
-3. **Fail-closed safety:** Invalid inputs, malformed payloads, or out-of-range parameters raise explicit typed errors or return non-zero exit codes rather than silently degrading.
-
-## 4. Verification Pyramid
-
-| Tier | Scope | Guarantee |
+| Module Path | Responsibility | Key Symbols / Contracts |
 | :--- | :--- | :--- |
-| Unit | Core functions, parsers, validators | Deterministic edge-case correctness |
-| Integration | CLI, API, MCP, and fallback paths | End-to-end contract parity |
-| Property | Randomized valid/invalid inputs | Idempotence & invariant preservation |
-| Security / Fuzz | Malformed / hostile inputs | Zero unhandled crashes or injections |
-| Documentation | `README.md` + `docs/*.md` | Reader-first accuracy & zero drift |
+| `src/semver_gate/cli.py` | CLI entrypoint (`semver-gate`) | `main()` — AST diff, wheel audit, release FSM, TDD witness |
+| `src/semver_gate/fsm.py` | 7-law Release FSM | Deterministic state transitions gating publish; targeted by `mutmut` |
+| `src/semver_gate/tdd_witness.py` | Classic TDD witness emitter | Produces reproducible witness checks for contract breaks; targeted by `mutmut` |
+| `src/semver_gate/py.typed` | PEP 561 typing marker | Full `mypy --strict` coverage |
+| `src/semver_gate/rust_core/py.typed` | PEP 561 typing marker | Typing metadata for Rust scanner bridge |
+| `rust/` | Pure Safe Rust scanner | `#![forbid(unsafe_code)]` high-speed archive/secret scanner |
 
-## 5. AIAG-VDA Failure Mode & Effects Analysis (FMEA)
+## Core Correctness Invariants
 
-| Failure Mode | Potential Effect | Root Cause | Severity | Mitigation | Verification |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| Malformed input payload | Incorrect verdict or crash | Missing boundary check | High | Strict schema & type validation | Unit + fuzz tests |
-| Rust/Python plane drift | Divergent outputs | Unsynced edit in one plane | High | Shared golden-fixture parity tests | CI parity gate |
-| Worker binary missing | Slightly higher latency | Release crate not built | Low | Automatic pure-Python fallback | Fallback test |
-| Unbounded input size | Memory/CPU exhaustion | No ceiling on input | High | Explicit size limits & timeouts | Stress/edge test |
-| Non-deterministic ordering | Flaky CI receipts | Unsorted dicts/sets | Medium | Canonical sorted-key serialization | Property test |
-| Doc/API drift | Operator misuse | Undocumented flag change | Medium | Automated doc quality audit | `audit_doc_quality.py` |
+1. **Zero Execution of Untrusted Code:** AST and wheel archive inspection never `import` or execute target package code.
+2. **7-Law Release FSM (`fsm.py`):** Blocks release progression if any mandatory contract, security, or witness law fails.
+3. **PEP 561 / 562 / 770 Alignment:** Verifies typing markers (`py.typed`), lazy-import `__getattr__` gaps, and embedded wheel SBOM presence (`.dist-info/sboms/`).
+4. **Secret-Leak Prevention:** Scans wheel archive payloads before upload to PyPI to catch accidental credentials or dev artifacts.
+5. **Zero Runtime Dependencies:** `dependencies = []` in `pyproject.toml`; pure stdlib + optional Pure Safe Rust acceleration.
+6. **Classic TDD Witness:** Emits concrete failing/passing witness checks (`tdd_witness.py`) proving contract stability.
 
-## 6. Operational Constraints
+## End-to-End Execution Flow
 
-- Local-first, offline-safe execution with no mandatory external SaaS calls.
-- Explicit exit codes and JSON output modes for CI/CD integration.
-- No `unsafe` Rust blocks and no hidden global mutable state.
+1. **Select Target:** Accept old/new source trees, git refs, or built `.whl` archive via `semver-gate`.
+2. **Static AST Diff:** Parse Python modules into ASTs and detect removed/renamed public symbols, changed parameter kinds/defaults, `__slots__` changes, and PEP 562 lazy-import mismatches.
+3. **Wheel Security Scan:** Inspect `.whl` zip archive contents via Pure Safe Rust scanner (or pure-Python parity path) for leaked secrets, C-ABI drops, and PEP 770 SBOM metadata.
+4. **FSM Evaluation:** Run `fsm.py` across all 7 release laws to decide `PASS` vs. `BLOCK`.
+5. **Witness Emission:** Generate reproducible `tdd_witness.py` artifacts and exit `0` (safe to publish) or non-zero (block publish).
 
-## 7. Related Documentation
+## Typing, Quality & Verification Gates
 
-- [README](../README.md)
-- [Competitive Research](COMPETITIVE_RESEARCH.md)
+- **Type Checking:** `mypy --strict` (`python_version = "3.11"`, `warn_return_any = true`, `warn_unused_configs = true`).
+- **Linting & Style:** `ruff` (`line-length = 120`, rules `E, F, W, I, UP, B, SIM, S`).
+- **Testing Matrix:** `pytest -ra -q -W error` across `tests/`, property-based (`hypothesis>=6.100.0`), and `fuzz_long` fuzzing.
+- **Mutation Testing:** `mutmut` directly mutates `src/semver_gate/fsm.py` and `src/semver_gate/tdd_witness.py`.
+- **Compatibility:** Python 3.10–3.14, Apache-2.0 licensed with `NOTICE`.
+
+## Performance & Resource Profile
+
+| Gate Stage | Input Surface | Hardware / Runtime | Complexity |
+| :--- | :--- | :--- | :--- |
+| AST contract diff | Python source tree | CPU / stdlib `ast` | Linear in source bytes |
+| Wheel secret scan | `.whl` archive | Pure Safe Rust / Python | Linear in uncompressed bytes |
+| PEP 561/562/770 audit | Package metadata & AST | CPU / stdlib `zipfile` | Constant–linear |
+| 7-law Release FSM | Structured check report | CPU (`fsm.py`) | `O(1)` state evaluation |
+
+## AIAG-VDA FMEA (Failure Modes & Effects Analysis)
+
+| # | Failure Mode | Effect | S | O | D | RPN | Mitigation |
+| :---: | :--- | :--- | :---: | :---: | :---: | :---: | :--- |
+| 1 | Dynamic `__getattr__` (PEP 562) hides broken export | Silent runtime `AttributeError` | 8 | 3 | 3 | 72 | Explicit PEP 562 lazy-import consistency audit |
+| 2 | Secret leaked inside built `.whl` archive | Credential compromise on PyPI | 10 | 2 | 2 | 40 | Pre-publish archive scan via Safe Rust / Python |
+| 3 | Release FSM allows bypass on partial failure | Breaking release shipped | 9 | 2 | 2 | 36 | `mutmut` mutation testing on `src/semver_gate/fsm.py` |
+| 4 | `__slots__` change breaks downstream mocks | Test/runtime breakage | 7 | 3 | 3 | 63 | AST class `__slots__` contract comparison |
+| 5 | Missing PEP 770 SBOM in binary wheel | Blind supply-chain audit | 6 | 4 | 2 | 48 | Explicit `.dist-info/sboms/` inspection |
+| 6 | C-ABI symbol drop in native extension | Segfault / `ImportError` | 9 | 2 | 3 | 54 | Wheel binary/ABI symbol check before publish |
+| 7 | False-positive witness check | Ignored CI gate | 5 | 3 | 3 | 45 | `mutmut` verification on `src/semver_gate/tdd_witness.py` |
+
+## Security & Operational Boundaries
+
+- **Offline / Zero Egress:** Scans local repos and wheels without contacting PyPI or external APIs.
+- **No Code Execution:** Uses static `ast` and `zipfile` inspection rather than dynamic module imports.
+- **Non-Goals:** `semver-gate` is not a full runtime type checker (use `mypy`/`pyright`) or a C/C++ DWARF ABI dumper (use `abi-dumper` / `abigail`).
+
+## 7-Law Release FSM (`src/semver_gate/fsm.py`)
+- Models release verification as deterministic, auditable state transitions.
+- Rejects publish progression if any mandatory law (AST compatibility, PEP 561/562/770 hygiene, wheel secret cleanliness, C-ABI continuity, witness check) fails.
+- Directly mutation-tested with `mutmut` to eliminate silent guard regressions.
+
+## Classic TDD Witness (`src/semver_gate/tdd_witness.py`)
+- Emits concrete witness tests demonstrating how a detected contract shift behaves.
+- Bridges static AST detection with executable regression proofs before PyPI upload.
+- Directly mutation-tested with `mutmut`.
+
+## CLI & Packaging Details
+- Console script: `semver-gate` resolves to `semver_gate.cli:main`.
+- Build backend: `setuptools>=75.0.0` + `wheel`.
+- Zero external runtime dependencies (`dependencies = []`).
+- Typing markers: `src/semver_gate/py.typed` and `src/semver_gate/rust_core/py.typed`.
+- License: Apache-2.0.
