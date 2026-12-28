@@ -9,7 +9,9 @@
 
 **Catch breaking Python AST shifts, PEP 562 lazy-import gaps, `__slots__` mock breaks, C-ABI drops, and leaked `.whl` files before PyPI publish.**
 
-`semver-gate` pairs a zero-dependency Python AST and in-memory archive auditor with a `#![forbid(unsafe_code)]` Rust scanner (`semver-gate-rs`), a 7-law Release FSM, a Classic TDD witness emitter, and an 8-tool Stdio MCP server.
+## The Problem — `semver-gate` pairs a zero-dependency Python AST and in-memory archive auditor with a `#![forbid(unsafe_code)]` Rust scanner (`semver-gate-rs`), a 7-law Release FSM, a Classic TDD witness emitter, and an 8-tool Stdio MCP server.
+
+See [Architecture](docs/ARCHITECTURE.md) and [Competitive Research](docs/COMPETITIVE_RESEARCH.md) for details.
 
 ---
 
@@ -126,9 +128,21 @@ Tools: `semver_diff`, `semver_wheel`, `semver_abi`, `semver_witness`, `semver_fs
 - **Release FSM & TDD Witness (`fsm.py`, `tdd_witness.py`):** `evaluate_release_fsm()` enforces `RELEASE_FSM_LAWS` (`LAW_01..LAW_07`) with SHA-256 receipt knots; `generate_tdd_witness()` emits failing `pytest` witnesses for breaking findings.
 - **Pure Safe Rust Scanner (`rust/src/lib.rs`, `semver-gate-rs`):** `#![forbid(unsafe_code)]`, zero external crates. Exposes `scan_source()` and `to_json()`, invoked via `rust_bridge.py` (`shell=False`, `timeout=5.0`) with a 1:1 pure-Python fallback.
 - **Stdio MCP Server (`mcp_server.py`):** JSON-RPC 2.0 server (`serve_stdio()`, `handle_jsonrpc_request()`, `run_release_chain()`) with 8 tools bounded to `<= 8,000` chars.
-- See [docs/spec.md](docs/spec.md), [docs/ARCHITECTURE_AND_RATIONALE.md](docs/ARCHITECTURE_AND_RATIONALE.md), and [docs/USAGE_AND_EXAMPLES.md](docs/USAGE_AND_EXAMPLES.md).
+- See [docs/spec.md](docs/spec.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/ARCHITECTURE_AND_RATIONALE.md](docs/ARCHITECTURE_AND_RATIONALE.md), [docs/COMPETITIVE_RESEARCH.md](docs/COMPETITIVE_RESEARCH.md), and [docs/USAGE_AND_EXAMPLES.md](docs/USAGE_AND_EXAMPLES.md).
 
 ---
+
+## Competitive Comparison Matrix
+
+| Capability | `semver-gate` | Heavy Framework | Manual Scripts |
+| :--- | :--- | :--- | :--- |
+| Runtime dependencies | `0` (pure stdlib) | Heavy transitive tree | Ad-hoc |
+| Determinism & repeatability | Deterministic / reproducible | Nondeterministic / config-heavy | Fragile |
+| Safety & validation | Strict contracts + fallback | Partial | None |
+| Native acceleration | Optional `#![forbid(unsafe_code)]` Rust | Rarely | None |
+| Documentation standard | Reader-first (`ARCHITECTURE` + `COMPETITIVE_RESEARCH`) | Varies | Minimal |
+
+See [docs/COMPETITIVE_RESEARCH.md](docs/COMPETITIVE_RESEARCH.md) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for full details and verified citations.
 
 ## When NOT to Use
 
